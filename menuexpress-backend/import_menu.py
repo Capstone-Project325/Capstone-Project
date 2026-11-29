@@ -12,7 +12,7 @@ managed_categories = ["Burgers", "Chicken", "Veggie", "Sides", "Drinks"]
 menu_items = [
     (
         "Mr. Big",
-        "Signature beef burger with a toasted bun and classic toppings.",
+        "Signature beef burger with a toasted bun, classic toppings, and our signature sauce.",
         "Burgers",
         "8.35",
         "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=720&q=85",
@@ -21,7 +21,7 @@ menu_items = [
     ),
     (
         "Double Mr. Big",
-        "Two signature beef patties with a toasted bun and classic toppings.",
+        "Two signature beef patties with a toasted bun, classic toppings, and our signature sauce.",
         "Burgers",
         "9.15",
         "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=720&q=85",
@@ -30,7 +30,7 @@ menu_items = [
     ),
     (
         "Cheeseburger Single",
-        "A beef patty with melted cheese on a toasted bun.",
+        "Beef patty with melted cheese on a toasted bun and our signature sauce.",
         "Burgers",
         "7.50",
         "https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=720&q=85",
@@ -39,12 +39,30 @@ menu_items = [
     ),
     (
         "Cheeseburger Double",
-        "Two beef patties with melted cheese on a toasted bun.",
+        "Two beef patties with melted cheese on a toasted bun and our signature sauce.",
         "Burgers",
         "8.95",
         "https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?auto=format&fit=crop&w=720&q=85",
         ["two beef patties", "American cheese", "sesame seed bun", "lettuce", "tomato", "pickles", "onion", "mayonnaise", "ketchup", "mustard"],
         ["wheat", "milk", "eggs", "sesame"],
+    ),
+    (
+        "Hamburger Single",
+        "Beef patty with lettuce, tomato, cheese, and signature sauce.",
+        "Burgers",
+        "6.75",
+        "https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=720&q=85",
+        ["bun", "beef patty", "lettuce", "tomato", "American cheese", "mayonnaise", "ketchup", "mustard"],
+        ["wheat", "milk"],
+    ),
+    (
+        "Hamburger Double",
+        "Two beef patties with lettuce, tomato, cheese, and our signature sauce.",
+        "Burgers",
+        "8.10",
+        "https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?auto=format&fit=crop&w=720&q=85",
+        ["two beef patties", "American cheese", "bun", "lettuce", "tomato", "mayonnaise", "ketchup", "mustard"],
+        ["wheat", "milk"],
     ),
     (
         "Cluckin' Classic",
@@ -75,7 +93,7 @@ menu_items = [
     ),
     (
         "Veggie Single",
-        "A veggie patty with fresh toppings on a toasted bun.",
+        "A veggie patty with fresh toppings on a toasted bun and our signature sauce.",
         "Veggie",
         "9.85",
         "https://images.unsplash.com/photo-1520072959219-c595dc870360?auto=format&fit=crop&w=720&q=85",
@@ -84,7 +102,7 @@ menu_items = [
     ),
     (
         "Veggie Double",
-        "Two veggie patties with fresh toppings on a toasted bun.",
+        "Two veggie patties with fresh toppings on a toasted bun and our signature sauce.",
         "Veggie",
         "10.29",
         "https://vanillaandbean.com/wp-content/uploads/2025/07/BlackBeanVeggieBurger-1-680x453.jpg",

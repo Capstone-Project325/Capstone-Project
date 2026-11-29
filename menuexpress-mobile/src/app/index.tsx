@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { useCart, formatPrice } from '@/context/CartContext';
 
 const categories = ['Burgers', 'Chicken', 'Veggie', 'Sides', 'Drinks'] as const;
@@ -239,6 +238,16 @@ const menuItems: MenuItem[] = [
 export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<Category>('Burgers');
   const [serverItems, setServerItems] = useState<MenuItem[]>(menuItems);
+  const { items: cartItems, dispatch } = useCart();
+  const [selectedAllergens, setSelectedAllergens] = useState<string[]>([]);
+
+  function toggleAllergen(allergenId: string) {
+    setSelectedAllergens((current) =>
+      current.includes(allergenId)
+        ? current.filter((id) => id !== allergenId)
+        : [...current, allergenId],
+    );
+  }
 
   useEffect(() => {
     async function loadMenuItems() {
@@ -284,10 +293,21 @@ export default function HomeScreen() {
     (item) => item.category === selectedCategory,
   );
 
-  function addItem(itemId: string) {
-    setAddedItems((currentItems) =>
-      currentItems.includes(itemId) ? currentItems : [...currentItems, itemId],
-    );
+  function addItem(item: MenuItem) {
+    if (!item.is_available) return;
+
+    dispatch({
+      type: 'ADD',
+      payload: {
+        lineId: item.id,
+        id: item.id,
+        name: item.name,
+        image: item.image,
+        unitPrice: Math.round(Number(item.price) * 100),
+        quantity: 1,
+        customizations: [],
+      },
+    });
   }
 
   return (
@@ -386,7 +406,24 @@ export default function HomeScreen() {
 
         <View style={styles.itemList}>
           {visibleItems.map((item) => {
-            const isAdded = addedItems.includes(item.id);
+            const isAdded = cartItems.some(
+              (cartItem) => cartItem.lineId === item.id,
+            );
+
+            const isUnavailable = !item.is_available;
+
+            const normalizedItemAllergens = (item.allergens ?? []).map((allergen) =>
+              allergen.toLowerCase().replace(/[_\s-]+/g, '_'),
+            );
+            const hasUnverifiedAllergens =
+              item.allergens == null || normalizedItemAllergens.length === 0;
+
+            const allergenWarnings = allergenOptions
+              .filter((allergen) =>
+                normalizedItemAllergens.includes(allergen.id) &&
+                selectedAllergens.includes(allergen.id),
+              )
+              .map((allergen) => allergen.name);
             return (
               <View key={item.id} style={styles.itemCard}>
                 <Image source={{ uri: item.image }} style={styles.itemImage} contentFit="cover" />
@@ -409,21 +446,24 @@ export default function HomeScreen() {
                       Contains selected allergens: {allergenWarnings.join(', ')}
                     </Text>
                   ) : null}
-                  <Text style={styles.itemPrice}>${Number(item.price).toFixed(2)}</Text>
+                  <Text style={styles.itemPrice}>
+                    {formatPrice(Math.round(Number(item.price) * 100))}
+                  </Text>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${isAdded ? 'Added' : 'Add'} ${item.name}`}
-                    onPress={() => addItem(item.id)}
+                    accessibilityLabel={`${isUnavailable ? 'Unavailable' : isAdded ? 'Added' : 'Add'} ${item.name}`}
+                    disabled={isUnavailable}
+                    onPress={() => addItem(item)}
                     style={({ pressed }) => [
                       styles.addButton,
                       isAdded && styles.addButtonAdded,
                       isUnavailable && styles.addButtonUnavailable,
-                      pressed && styles.buttonPressed,
+                      pressed && !isUnavailable && styles.buttonPressed,
                     ]}>
                     <Text style={[styles.addButtonText, isAdded && styles.addButtonTextAdded]}>
-                      {isAdded ? 'Added' : 'Add'}
+                      {isUnavailable ? 'Unavailable' : isAdded ? 'Added' : 'Add'}
                     </Text>
-                    {!isAdded && <Text style={styles.addButtonPlus}>+</Text>}
+                    {!isAdded && !isUnavailable && <Text style={styles.addButtonPlus}>+</Text>}
                   </Pressable>
                 </View>
               </View>
