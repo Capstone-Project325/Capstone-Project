@@ -108,28 +108,29 @@ The goal is to identify errors, ensure accurate orders, and provide customers wi
 
 ## CI/CD Pipeline
 
-## AI Meal Recommendation
+MenuExpress Kiosk uses GitHub Actions to automate project checks whenever changes are pushed to the main branch or a pull request is submitted to main.
 
-MenuExpress uses Google's Gemini API to recommend available menu items based on customer preferences.
+The workflow is located in .github/workflows/ci.yml.
 
-The feature includes a versioned prompt, input validation, and a fallback recommendation when the AI service fails.
+## Pipeline Stages
 
-### AI Evaluation
+The workflow contains four stages:
 
-The evaluation suite contains 15 examples and checks:
-- Hallucinated menu items (100% pass required).
-- Preference consistency (80% required).
-- Repeated-run consistency (80% required).
+Setup: Checks out the repository and configures the Python and Node.js environments
+Dependencies: Installs the backend and frontend dependencies.
+Test: Runs Python compilation checks and TypeScript checks to identify errors.
+Deploy: Runs after successful checks when changes are pushed to main. The current deployment step is a placeholder and does not yet deploy the application to a hosting service.
 
-Run backend tests:
+## Branch Protection
 
-```bash
-python manage.py test menu.tests --verbosity 2
-```
+The main branch is protected using a GitHub repository ruleset.
 
-Run the evaluation suite:
-```bash
-python evaluations/run_eval.py
-```
+The ruleset requires:
 
-Prompt injection is a known risk that will be addressed in Sprint 4.
+• Pull requests before merging changes into main. • At least one approving teammate review. • Required status checks to pass before merging. • Branches to be up to date before merging. • Force pushes to be blocked. • Branch deletions to be restricted.
+
+## Pull Request Workflow
+
+Team members develop features on separate branches and submit pull requests to main. Changes must pass the required checks and receive teammate approval before they can be merged.
+
+This process helps maintain code quality, reduce errors, and ensure that changes are reviewed before reaching the main branch.

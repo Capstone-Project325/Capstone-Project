@@ -40,12 +40,7 @@ export default function CheckoutScreen() {
                 key={item.lineId}
                 item={item}
                 index={i}
-                onEdit={() =>
-                  router.push({
-                    pathname: "/item/[lineId]",
-                    params: { lineId: item.lineId },
-                  })
-                }
+                onEdit={() => router.push(`/item/${item.lineId}`)}
                 onRemove={() => dispatch({ type: "REMOVE", lineId: item.lineId })}
               />
             ))}
@@ -67,7 +62,7 @@ export default function CheckoutScreen() {
       <View style={s.footer}>
         <Pressable
           disabled={isEmpty}
-          onPress={() => router.push({ pathname: "/payment" })}
+          onPress={() => router.push("/payment")}
           style={s.totalBar}
         >
           <Text style={s.totalText}>Total</Text>

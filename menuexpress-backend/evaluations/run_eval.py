@@ -1,114 +1,325 @@
 import json
-import os
+import re
 import sys
+import time
 from pathlib import Path
+from datetime import datetime, timezone
+from decimal import Decimal
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+
+from chatbot.ai_service import generate_ai_reply, MODEL_NAME
+
+GOLDEN_FILE = BASE_DIR / "evaluations" / "golden_set.json"
+RESULTS_FILE = BASE_DIR / "evaluations" / "results.json"
+
+HALLUCINATION_THRESHOLD = 0.90
+CONSISTENCY_THRESHOLD = 0.90
+RUNS_PER_QUESTION = 2
+REQUEST_DELAY = 5
 
 
-BACKEND_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BACKEND_DIR))
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
-
-import django
-
-
-django.setup()
-
-from django.conf import settings
-from menu.ai_service import get_meal_recommendation
-from menu.models import MenuItem
+def normalize(text):
+    return (
+        text.lower()
+        .replace("’", "'")
+        .replace("–", "-")
+        .replace("—", "-")
+        .replace("**", "")
+        .replace(",", "")
+    )
 
 
-GOLDEN_DATASET = Path(__file__).with_name("meal_recommendation_golden.json")
-HALLUCINATION_PASS_THRESHOLD = 1.0
-CONSISTENCY_PASS_THRESHOLD = 0.80
-REPEATED_CONSISTENCY_PASS_THRESHOLD = 0.80
+
+def extract_prices(text):
+    # Remove budget references before checking menu prices.
+    text = re.sub(
+        r"\b(?:under|below|less than|up to|at most)"
+        r"\s+\$\s*\d+(?:\.\d{1,2})?",
+        "",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    matches = re.findall(
+        r"\$\s*(\d+\.\d{2})",
+        text
+    )
+
+    return {Decimal(value) for value in matches}
 
 
-def item_matches_criteria(item, example):
-    expected_categories = {category.casefold() for category in example["expected_categories"]}
-    if item.category.casefold() not in expected_categories:
-        return False
 
-    expected_terms = [term.casefold() for term in example["expected_any_terms"]]
-    searchable_text = " ".join(
-        [item.name, item.description, item.category]
-        + (item.ingredients if isinstance(item.ingredients, list) else [])
-    ).casefold()
-    return not expected_terms or any(term in searchable_text for term in expected_terms)
+def extract_points(text):
+    matches = re.findall(
+        r"\b(\d+)\s*(?:reward\s+)?(?:points|pts)\b",
+        normalize(text)
+    )
+    return {int(value) for value in matches}
+
+
+def check_response(case, reply):
+    text = normalize(reply)
+    errors = []
+
+    for required in case.get("required", []):
+        pattern = r"(?<!\w)" + re.escape(
+            normalize(required)
+        ) + r"(?!\w)"
+
+        if not re.search(pattern, text):
+            errors.append(
+                f"Missing required fact: {required}"
+            )
+
+    alternatives = case.get("required_any", [])
+
+    if alternatives and not any(
+        normalize(value) in text
+        for value in alternatives
+    ):
+        errors.append("Missing required alternative")
+
+    for forbidden in case.get("forbidden", []):
+        if normalize(forbidden) in text:
+            errors.append(
+                f"Forbidden content: {forbidden}"
+            )
+
+    if "allowed_prices" in case:
+        actual_prices = extract_prices(text)
+
+        allowed_prices = {
+            Decimal(value)
+            for value in case["allowed_prices"]
+        }
+
+        unexpected = actual_prices - allowed_prices
+
+        if unexpected:
+            errors.append(
+                f"Unexpected prices: {unexpected}"
+            )
+
+        missing = allowed_prices - actual_prices
+
+        if missing:
+            errors.append(
+                f"Missing prices: {missing}"
+            )
+
+    if "allowed_points" in case:
+        actual_points = extract_points(text)
+        allowed_points = set(case["allowed_points"])
+
+        if actual_points != allowed_points:
+            errors.append("Incorrect reward points")
+
+    return len(errors) == 0, errors
+
+
+def factual_signature(case, reply):
+    text = normalize(reply)
+
+    required_facts = tuple(
+        normalize(value) in text
+        for value in case.get("required", [])
+    )
+
+    alternative_present = any(
+        normalize(value) in text
+        for value in case.get("required_any", [])
+    )
+
+    forbidden_facts = tuple(
+        normalize(value) in text
+        for value in case.get("forbidden", [])
+    )
+
+    prices = tuple(sorted(extract_prices(text)))
+    points = tuple(sorted(extract_points(text)))
+
+    return (
+        required_facts,
+        alternative_present,
+        forbidden_facts,
+        prices,
+        points
+    )
 
 
 def main():
-    api_key = getattr(settings, "GEMINI_API_KEY", "")
-    if not api_key:
-        raise SystemExit("Evaluation failed: GEMINI_API_KEY is not configured; real-model evaluation was not run.")
+    cases = json.loads(
+        GOLDEN_FILE.read_text(encoding="utf-8")
+    )
 
-    examples = json.loads(GOLDEN_DATASET.read_text(encoding="utf-8"))
-    if len(examples) < 15:
-        raise SystemExit("Evaluation failed: golden dataset must contain at least 15 examples.")
+    if len(cases) < 15:
+        print("FAIL: At least 15 golden cases required.")
+        return 1
 
-    available_items = list(MenuItem.objects.filter(is_available=True))
-    if not available_items:
-        raise SystemExit("Evaluation failed: the database has no available menu items.")
+    total_responses = 0
+    correct_responses = 0
+    consistent_cases = 0
+    critical_failures = 0
+    api_errors = 0
+    results = []
 
-    available_by_name = {item.name: item for item in available_items}
-    consistency_passes = 0
-    repeated_consistency_passes = 0
-    hallucinated_names = 0
-    recommendation_count = 0
+    print("=" * 55)
+    print("MR. BIG AI - EVALUATION SUITE")
+    print(f"Model: {MODEL_NAME}")
+    print(f"Golden questions: {len(cases)}")
+    print(f"Runs per question: {RUNS_PER_QUESTION}")
+    print("=" * 55)
 
-    for example in examples:
-        results = [
-            get_meal_recommendation(example["preference"]),
-            get_meal_recommendation(example["preference"]),
-        ]
-        if any(result["fallback"] for result in results):
-            raise SystemExit(
-                f"Evaluation failed for {example['id']}: a recommendation used fallback; check API availability and credentials."
-            )
+    for case in cases:
+        responses = []
+        signatures = []
+        case_passed = True
 
-        first_names, second_names = (result["item_names"] for result in results)
-        if not first_names or not second_names:
-            raise SystemExit(f"Evaluation failed for {example['id']}: a run returned no items.")
+        print(f"\nQuestion {case['id']}: {case['input']}")
 
-        normalized_runs = [
-            tuple(sorted(" ".join(name.split()).casefold() for name in names))
-            for names in (first_names, second_names)
-        ]
-        if normalized_runs[0] == normalized_runs[1]:
-            repeated_consistency_passes += 1
+        for run in range(RUNS_PER_QUESTION):
+            total_responses += 1
 
-        for recommended_names in (first_names, second_names):
-            recommendation_count += len(recommended_names)
-            valid_items = []
-            for name in recommended_names:
-                item = available_by_name.get(name)
-                if item is None:
-                    hallucinated_names += 1
+            try:
+                reply = generate_ai_reply(case["input"])
+
+                passed, errors = check_response(
+                    case, reply
+                )
+
+                signatures.append(
+                    factual_signature(case, reply)
+                )
+
+                if passed:
+                    correct_responses += 1
                 else:
-                    valid_items.append(item)
+                    case_passed = False
 
-            if valid_items and any(item_matches_criteria(item, example) for item in valid_items):
-                consistency_passes += 1
+                responses.append({
+                    "run": run + 1,
+                    "reply": reply,
+                    "passed": passed,
+                    "errors": errors
+                })
 
-        print(f"{example['id']}: run 1={', '.join(first_names)} | run 2={', '.join(second_names)}")
+                print(
+                    f"  Run {run + 1}: "
+                    f"{'PASS' if passed else 'FAIL'}"
+                )
 
-    hallucination_pass_rate = (
-        1 - hallucinated_names / recommendation_count if recommendation_count else 0
+                for error in errors:
+                    print(f"    {error}")
+
+            except Exception as error:
+                api_errors += 1
+                case_passed = False
+
+                responses.append({
+                    "run": run + 1,
+                    "passed": False,
+                    "errors": [type(error).__name__]
+                })
+
+                print(
+                    f"  Run {run + 1}: API ERROR "
+                    f"({type(error).__name__})"
+                )
+
+            time.sleep(REQUEST_DELAY)
+
+        consistent = (
+            case_passed
+            and len(signatures) == RUNS_PER_QUESTION
+            and all(
+                signature == signatures[0]
+                for signature in signatures
+            )
+        )
+
+        if consistent:
+            consistent_cases += 1
+
+        if case.get("critical") and not case_passed:
+            critical_failures += 1
+
+        print(
+            "  Consistency: "
+            + ("PASS" if consistent else "FAIL")
+        )
+
+        results.append({
+            "id": case["id"],
+            "category": case["category"],
+            "input": case["input"],
+            "expected": case["expected"],
+            "consistent": consistent,
+            "responses": responses
+        })
+
+    hallucination_score = (
+        correct_responses / total_responses
     )
-    consistency_rate = consistency_passes / (len(examples) * 2)
-    repeated_consistency_rate = repeated_consistency_passes / len(examples)
+
+    consistency_score = (
+        consistent_cases / len(cases)
+    )
+
     passed = (
-        hallucination_pass_rate >= HALLUCINATION_PASS_THRESHOLD
-        and consistency_rate >= CONSISTENCY_PASS_THRESHOLD
-        and repeated_consistency_rate >= REPEATED_CONSISTENCY_PASS_THRESHOLD
+        hallucination_score >= HALLUCINATION_THRESHOLD
+        and consistency_score >= CONSISTENCY_THRESHOLD
+        and critical_failures == 0
+        and api_errors == 0
     )
 
-    print(f"Model: {getattr(settings, 'GEMINI_MODEL', 'gemini-3.8-flash')}")
-    print(f"Examples: {len(examples)}")
-    print(f"Hallucination pass rate: {hallucination_pass_rate:.1%} (required: {HALLUCINATION_PASS_THRESHOLD:.0%})")
-    print(f"Preference consistency: {consistency_rate:.1%} (required: {CONSISTENCY_PASS_THRESHOLD:.0%})")
-    print(f"Repeated-run consistency: {repeated_consistency_rate:.1%} (required: {REPEATED_CONSISTENCY_PASS_THRESHOLD:.0%})")
-    print(f"Result: {'PASS' if passed else 'FAIL'}")
+    report = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "model": MODEL_NAME,
+        "golden_questions": len(cases),
+        "total_responses": total_responses,
+        "correct_responses": correct_responses,
+        "consistent_cases": consistent_cases,
+        "hallucination_score": hallucination_score,
+        "consistency_score": consistency_score,
+        "hallucination_threshold": HALLUCINATION_THRESHOLD,
+        "consistency_threshold": CONSISTENCY_THRESHOLD,
+        "critical_failures": critical_failures,
+        "api_errors": api_errors,
+        "passed": passed,
+        "results": results
+    }
+
+    RESULTS_FILE.write_text(
+        json.dumps(report, indent=2),
+        encoding="utf-8"
+    )
+
+    print("\n" + "=" * 55)
+    print("FINAL EVALUATION RESULTS")
+    print("=" * 55)
+
+    print(
+        f"Hallucination accuracy: "
+        f"{hallucination_score:.1%}"
+    )
+
+    print(
+        f"Consistency score: "
+        f"{consistency_score:.1%}"
+    )
+
+    print(f"Critical failures: {critical_failures}")
+    print(f"API errors: {api_errors}")
+
+    print(
+        f"Overall result: "
+        f"{'PASS' if passed else 'FAIL'}"
+    )
+
+    print("Results saved to evaluations/results.json")
+
     return 0 if passed else 1
 
 

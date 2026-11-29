@@ -84,6 +84,26 @@ const menuItems: MenuItem[] = [
     is_available: true,
   },
   {
+    id: 'hamburger-single',
+    name: 'Hamburger Single',
+    description: 'Beef patty with lettuce, tomato, cheese, and signature sauce.',
+    category: 'Burgers',
+    price: '6.75',
+    image:
+      'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=720&q=85',
+    is_available: true,
+  },
+  {
+    id: 'hamburger-double',
+    name: 'Hamburger Double',
+    description: 'Two beef patties with lettuce, tomato, cheese, and signature sauce.',
+    category: 'Burgers',
+    price: '8.10',
+    image:
+      'https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?auto=format&fit=crop&w=720&q=85',
+    is_available: true,
+  },
+  {
     id: 'cluckin-classic',
     name: 'Cluckin\' Classic',
     description: 'Crispy chicken fillet with fresh toppings on a toasted bun.',
