@@ -14,9 +14,11 @@ def menu_home(request):
             "category": item.category,
             "price": str(item.price),
             "image": item.image,
+            "is_available": item.is_available,
+            "ingredients": item.ingredients,
+            "allergens": item.allergens,
         }
         for item in items
-
     ]
 
     return Response({"items": data})
