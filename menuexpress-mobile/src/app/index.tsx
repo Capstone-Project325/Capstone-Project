@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCart, formatPrice } from '@/context/CartContext';
+import CustomizationModal from '@/components/CustomizationModal';
 
 const categories = ['Burgers', 'Chicken', 'Veggie', 'Sides', 'Drinks'] as const;
 type Category = (typeof categories)[number];
@@ -256,6 +257,8 @@ const menuItems: MenuItem[] = [
 ];
 
 export default function HomeScreen() {
+  const [customizingItemId, setCustomizingItemId] = useState<string | null>(null);
+  const [menuLoaded, setMenuLoaded] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category>('Burgers');
   const [serverItems, setServerItems] = useState<MenuItem[]>(menuItems);
   const { items: cartItems, dispatch } = useCart();
@@ -301,6 +304,7 @@ export default function HomeScreen() {
         ];
 
         setServerItems(mergedItems);
+        setMenuLoaded(true);
       } catch (error) {
         console.warn('Could not load Django menu; using sample menu. ', error);
       }
@@ -485,12 +489,26 @@ export default function HomeScreen() {
                     </Text>
                     {!isAdded && !isUnavailable && <Text style={styles.addButtonPlus}>+</Text>}
                   </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Customize ${item.name}`}
+                    disabled={isUnavailable || !menuLoaded}
+                    onPress={() => setCustomizingItemId(item.id)}
+                    style={[styles.customizeButton, (isUnavailable || !menuLoaded) && { opacity: 0.5 }]}
+                  >
+                    <Text style={styles.customizeButtonText}>Customize</Text>
+                  </Pressable>
                 </View>
               </View>
             );
           })}
         </View>
       </ScrollView>
+      <CustomizationModal
+        itemId={customizingItemId}
+        visible={customizingItemId !== null}
+        onClose={() => setCustomizingItemId(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -759,5 +777,22 @@ const styles = StyleSheet.create({
   },
   addButtonTextUnavailable: {
     color: '#777777',
+  },
+  customizeButton: {
+    minWidth: 92,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: '#1E7745',
+    backgroundColor: '#FFFFFF',
+    marginTop: 8,
+  },
+  customizeButtonText: {
+    color: '#1E7745',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });
