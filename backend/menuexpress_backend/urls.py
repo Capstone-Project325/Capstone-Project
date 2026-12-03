@@ -1,3 +1,5 @@
+
+
 """
 URL configuration for menuexpress_backend project.
 
@@ -21,5 +23,7 @@ from django.urls import path, include
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("customization.urls")),
+    path("cart/", include("cartsystem.urls")),
+
 ]
 
