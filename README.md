@@ -116,10 +116,10 @@ The workflow is located in .github/workflows/ci.yml.
 
 The workflow contains four stages:
 
-1. Setup: Checks out the repository and configures the Python and Node.js environments
-2. Dependencies: Installs the backend and frontend dependencies.
-3. Test: Runs Python compilation checks and TypeScript checks to identify errors.
-4. Deploy: Runs after successful checks when changes are pushed to main. The current deployment step is a placeholder and does not yet deploy the application to a hosting service.
+Setup: Checks out the repository and configures the Python and Node.js environments
+Dependencies: Installs the backend and frontend dependencies.
+Test: Runs Python compilation checks and TypeScript checks to identify errors.
+Deploy: Runs after successful checks when changes are pushed to main. The current deployment step is a placeholder and does not yet deploy the application to a hosting service.
 
 ## Branch Protection
 
@@ -127,12 +127,7 @@ The main branch is protected using a GitHub repository ruleset.
 
 The ruleset requires:
 
-• Pull requests before merging changes into main.
-• At least one approving teammate review.
-• Required status checks to pass before merging. 
-• Branches to be up to date before merging. 
-• Force pushes to be blocked.
-• Branch deletions to be restricted.
+• Pull requests before merging changes into main. • At least one approving teammate review. • Required status checks to pass before merging. • Branches to be up to date before merging. • Force pushes to be blocked. • Branch deletions to be restricted.
 
 ## Pull Request Workflow
 

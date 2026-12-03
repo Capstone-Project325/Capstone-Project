@@ -84,6 +84,22 @@ jobs:
         working-directory: menuexpress-backend
         run: python -m compileall -q .
 
+      - name: Run chatbot unit tests
+        working-directory: menuexpress-backend
+        run: python manage.py test chatbot --verbosity 2
+
+      - name: Run backend unit tests
+        working-directory: menuexpress-backend
+        env:
+          MONGODB_URI: mongodb://localhost:27017/menuexpress
+        run: python manage.py test menu.tests --verbosity 2
+
+      - name: Run Django checks
+        working-directory: menuexpress-backend
+        env:
+          MONGODB_URI: mongodb://localhost:27017/menuexpress
+        run: python manage.py check
+
       - name: Check TypeScript
         working-directory: menuexpress-mobile
         run: npx tsc --noEmit
