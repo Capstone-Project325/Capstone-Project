@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     
     'rest_framework',
     'customization',
+    'cartsystem',
 ]
 
 MIDDLEWARE = [
@@ -51,7 +52,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-
+ 
 ROOT_URLCONF = 'menuexpress_backend.urls'
 
 TEMPLATES = [
