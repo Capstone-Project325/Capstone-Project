@@ -473,22 +473,25 @@ export default function HomeScreen() {
                   <Text style={styles.itemPrice}>
                     {formatPrice(Math.round(Number(item.price) * 100))}
                   </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${isUnavailable ? 'Unavailable' : isAdded ? 'Added' : 'Add'} ${item.name}`}
-                    disabled={isUnavailable}
-                    onPress={() => addItem(item)}
-                    style={({ pressed }) => [
-                      styles.addButton,
-                      isAdded && styles.addButtonAdded,
-                      isUnavailable && styles.addButtonUnavailable,
-                      pressed && !isUnavailable && styles.buttonPressed,
-                    ]}>
-                    <Text style={[styles.addButtonText, isAdded && styles.addButtonTextAdded]}>
-                      {isUnavailable ? 'Unavailable' : isAdded ? 'Added' : 'Add'}
-                    </Text>
-                    {!isAdded && !isUnavailable && <Text style={styles.addButtonPlus}>+</Text>}
-                  </Pressable>
+                 <Pressable
+  accessibilityRole="button"
+  accessibilityLabel={`Add ${item.name}`}
+  disabled={isUnavailable}
+  onPress={() => addItem(item)}
+  style={({ pressed }) => [
+    styles.addButton,
+    isUnavailable && styles.addButtonUnavailable,
+    pressed && !isUnavailable && styles.buttonPressed,
+  ]}
+>
+  <Text style={styles.addButtonText}>
+    {isUnavailable ? 'Unavailable' : 'Add'}
+  </Text>
+  {!isUnavailable && (
+    <Text style={styles.addButtonPlus}>+</Text>
+  )}
+</Pressable>
+            
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Customize ${item.name}`}
