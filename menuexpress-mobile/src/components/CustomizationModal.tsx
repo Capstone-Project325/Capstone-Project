@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { useCart, formatPrice } from '@/context/CartContext';
+import { useCart, formatPrice, type CartItem } from '@/context/CartContext';
 
 const API_URL = 'http://127.0.0.1:8000/api/menu/';
 
@@ -29,6 +29,7 @@ type CustomizationOptions = {
 
 type Props = {
   itemId: string | null;
+  editingItem?: CartItem | null;
   visible: boolean;
   onClose: () => void;
 };
@@ -41,6 +42,7 @@ function formatLabel(value: string) {
 
 export default function CustomizationModal({
   itemId,
+  editingItem,
   visible,
   onClose,
 }: Props) {
@@ -85,7 +87,22 @@ export default function CustomizationModal({
           );
         }
 
-        if (active) setOptions(data);
+        if (active) {
+          setOptions(data);
+          if (editingItem) {
+            const labels = editingItem.customizations;
+            setExtras(Object.keys(data.extra_toppings).filter(
+              (extra) => labels.includes(formatLabel(extra))
+            ));
+            setRemovals((data.removable_ingredients as string[]).filter(
+              (ingredient) => labels.includes(`No ${formatLabel(ingredient)}`)
+            ));
+            setCombo(Object.keys(data.combo_prices).find(
+              (size) => size !== 'none' && labels.includes(`${formatLabel(size)} Combo`)
+            ) ?? 'none');
+            setQuantity(editingItem.quantity);
+          }
+        }
       } catch (err) {
         if (active) {
           setError(
@@ -104,7 +121,7 @@ export default function CustomizationModal({
     return () => {
       active = false;
     };
-  }, [visible, itemId]);
+  }, [visible, itemId, editingItem]);
 
   function toggleExtra(extra: string) {
     setExtras((current) =>
@@ -197,6 +214,10 @@ export default function CustomizationModal({
           ])
         : String(data.id);
 
+      if (editingItem) {
+        dispatch({ type: 'REMOVE', lineId: editingItem.lineId });
+      }
+
       dispatch({
         type: 'ADD',
         payload: {
@@ -235,7 +256,7 @@ export default function CustomizationModal({
         <View style={styles.modal}>
           <View style={styles.header}>
             <Text style={styles.heading}>
-              Customize Your Order
+              {editingItem ? 'Edit Your Order' : 'Customize Your Order'}
             </Text>
 
             <Pressable
@@ -481,7 +502,7 @@ export default function CustomizationModal({
                   ]}
                 >
                   <Text style={styles.addButtonText}>
-                    {saving ? 'Adding...' : 'Add to Cart'}
+                    {saving ? 'Saving...' : editingItem ? 'Update Cart' : 'Add to Cart'}
                   </Text>
                 </Pressable>
               </View>
