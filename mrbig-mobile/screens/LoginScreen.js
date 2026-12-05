@@ -14,18 +14,55 @@ import {
 import { Image } from 'expo-image';
 
 export default function LoginScreen({ onSignUp, onLogin }) {
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleLogin = () => {
-    if (!email.trim() || !password) {
-      Alert.alert('Please enter your email and password.');
-      return;
+ const handleLogin = async () => {
+  if (!username.trim() || !password) {
+    Alert.alert('Please enter your username and password.');
+    return;
+  }
+
+  try {
+    const csrfResponse = await fetch(
+      'http://localhost:8000/api/auth/csrf/',
+      { credentials: 'include' }
+    );
+
+    if (!csrfResponse.ok) {
+      throw new Error('Could not obtain security token.');
     }
 
-    onLogin?.();
-  };
+    const { csrfToken } = await csrfResponse.json();
+
+    const response = await fetch(
+      'http://localhost:8000/api/auth/signin/',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken,
+        },
+        body: JSON.stringify({
+          username: username.trim(),
+          password: password,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (response.ok) {
+      onLogin?.();
+    } else {
+      Alert.alert('Sign-in failed', data.error || 'Unable to sign in.');
+    }
+  } catch (error) {
+    Alert.alert('Connection error', 'Unable to connect to the server.');
+  }
+};
 
   return (
     <KeyboardAvoidingView
@@ -42,18 +79,17 @@ export default function LoginScreen({ onSignUp, onLogin }) {
           Sign in to your account to continue.
         </Text>
 
-        <Text style={styles.label}>Email</Text>
+        <Text style={styles.label}>Username</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="name@example.com"
-          placeholderTextColor="#999"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
+<TextInput
+  style={styles.input}
+  placeholder="Enter your username"
+  placeholderTextColor="#999"
+  value={username}
+  onChangeText={setUsername}
+  autoCapitalize="none"
+  autoCorrect={false}
+/>
 
         <View style={styles.passwordHeader}>
           <Text style={styles.label}>Password</Text>
