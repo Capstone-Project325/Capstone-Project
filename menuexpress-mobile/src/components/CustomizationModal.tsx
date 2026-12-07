@@ -219,17 +219,20 @@ export default function CustomizationModal({
       }
 
       dispatch({
-        type: 'ADD',
-        payload: {
-          lineId,
-          id: String(data.id),
-          name: data.name,
-          image: data.image || options.image,
-          unitPrice: data.unit_price,
-          quantity: data.quantity,
-          customizations,
-        },
-      });
+  type: 'ADD',
+  payload: {
+    lineId,
+    id: String(data.id),
+    name: data.name,
+    image: data.image || options.image,
+    unitPrice: data.unit_price,
+    quantity: data.quantity,
+    customizations,
+    extras: data.extras,
+    removals: data.removed_ingredients,
+    combo: data.combo,
+  },
+});
 
       onClose();
     } catch (err) {

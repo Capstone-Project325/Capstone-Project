@@ -48,6 +48,8 @@ INSTALLED_APPS = [
     'menu',
     'chatbot',
     'accounts',
+    'customization',
+    'cartsystem',
 ]
 
 MIGRATION_MODULES = {
