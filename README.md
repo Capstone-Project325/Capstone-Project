@@ -605,3 +605,296 @@ order processing, loyalty rewards, and AI-powered assistance.
 The project demonstrates software engineering practices including
 version control, automated testing, secure coding, API development,
 continuous integration, and collaborative development.
+
+## Copilot Prompts Used to make menu ##
+
+“Modify src/app/index.tsx to create MenuExpress Kiosk ordering screen using React Native and TypeScript. Use a white background with green accents, an "Order" heading, a horizontal category row (Burgers, Chicken, Sides, Drinks, Combos), and food-item cards with an image, name, and short description, and Add button. Select Burgers by default, and update the displayed items when category is selected. Use sample data only. Do not implement pricing logic, customization, payment, or backend features. Modify only this file.”
+
+Due to this being a long prompt it made mistakes that I had to fix and took a long time to print code. One of the images from GitHub Copilot did not load so that had to be changed. 
+
+
+
+“Fix the missing Fresh Lemonade image in src/app/index.tsx. Replace only its image URL with a working lemonade photo URL. Do not change anything else.”
+
+“Help me troubleshoot my Django 6.1.2 and MongoDB atlas connection. PyMongo 4.19.0 fails with SSL handshake failed: TLSV1_ ALERT_INTERNAL_ERROR on all three atlas hosts. MONGODB_URI loads successfully from .env. Inspect my existing Django settings, django-mongodb-backend configuration, Python/TLS environment, and MongoDB connection setup.Identify the likely cause before making changes. Keep MongoDB Atlas as the database. Do not switch to SQLite disable TLS or certificate verification, expose secrets, run migrations, or rewrite unrelated code. Start with safe diagnostic checks and explain each proposed change before applying it.” 
+
+
+“We are updating the MenuExpress Kiosk menu data to match our provided menu reference screenshot. First inspect the existing frontend and backend code to understand how menu items and their images are currently loaded. Do not rewrite or change the existing menu layout.”
+
+“Replace the existing sample items with these 19 items:
+
+Burgers:
+
+Mr Big
+Double Mr. Big
+Cheeseburger Double
+
+Chicken
+
+Chicken Classic
+Hand-Breaded Tenders
+Chicken Nuggets
+
+Veggie:
+
+Veggie Single
+Veggie Double 
+Mushroom Swiss
+Eggplant Parm
+
+Sides:
+
+Fries Small
+Fries Medium
+Fries Large
+
+Drinks
+
+Iced Coffee
+Hot Coffee
+Tea
+Hot Chocolate
+Soda
+
+Important requirements:
+Give every menu item an appropriate, matching food or drink image.
+Use the existing image-loading approach in the project. Prefer local project assets or reliable image sources. Do not use unrelated or placeholder images.
+Preserve the existing item fields and data structure, including name, description, category, price, and image.
+Check whether menu items are coming from the Django backend or frontend sample data. Update the correct source so old items do not continue to appear.
+Keep the Combos category available. Do not remove it or invent combo items yet.
+Preserve the existing category filtering and item selection functionality.
+Do not implement food customization, checkout, payment, or the rewards/points system in this task.
+Do not redesign the screens yet. We will handle matching the screenshot;s layout separately.
+Do not overwrite unrelated files or teammate functionality.
+
+Before making changes, explain which files need to be updated and how you plan to handle the manu images. Then implement only those menu-data and image changes.”
+
+Previous prompt led to some changes should not happen according to the group.
+
+“Please revise import_menu.py before executing it.
+
+Do not use MenuItem.objects.all().delete().
+Only replace existing records belonging to Burgers, Chicken, Veggie, Sides, and Drinks.
+Preserve all existing Combos records and unrelated categories.
+Correct names to match the information I send earlier, including “Mr.Big” and “Cheeseburger Single”.
+Keep the 19 menu items and their image URLs. Verify that each is appropriate for its item. Do not execute the import script yet.
+Show the complete revised script and explain which records will be deleted, preserved, and created.”
+
+
+I used Copilot to help me with the Allergens section of the project.
+
+“Please inspect my existing menu implementation, specifically:
+menuexpress-mobile/src/app/index.tsx
+menuexpress-backend/menu/models.py
+menuexpress-backend/menu/views.py
+menuexpress-backend/import_menu.py
+
+I want to implement an Allergy Preferences feature directly inside the existing Menu / Order screen.
+
+The requirements are:
+
+Customers can select allergens such as peanuts, tree nuts, milk, eggs, wheat, soy, and shellfish.
+Menu items display warnings when their verified allergen information matches a customer’s selections.
+Customers can clear their selected allergens.
+
+For now, do not modify, create, or delete any files.
+
+Tell me:
+What fields currently exist for menu items.
+Whether allergen information is already stored anywhere.
+What changes would be needed in the Django backend and Expo frontend.
+How to implement this without breaking existing menu browsing, item availability, or the cart.
+
+Keep the solution simple and suitable.”
+
+“In menuexpress-backend/menu/models.py, add an an allergen field to the existing MenuItem model.
+
+Requirements:
+Use Django JsonField.
+Allow a list of allergen identifiers.
+Use null=True, blank=True, and default=None.
+The default None must represent unverified allergen information.
+An empty list [] will represent verified information with none of the tracked allergens.
+Do not modify any existing fields.
+Do not change any other files. 
+Do not run migrations yet.
+
+Show me the updated MenuItem mode.”
+
+Then we used copilot to update views.py in menuexpress-backend
+
+“Update menuexpress-backend/menu/views.py to include allergens field in the existing /api/menu/ response.
+
+Requirements:
+
+Preserve the existing menu_home function and GET endpoint. 
+Add “allergens”: item.allergens to each item’s dictionary.
+Preserve all existing fields exactly: id, name, description, category, price, image, and is_available.
+Do not change filtering, sorting, database queries, or any other behavior.
+Do not modify any other files.
+
+Show me the updated file before considering the task complete.”
+
+“In menuexpress-mobile/src/app/index.tsx, implement an allergen selection panel on the existing Menu screen.
+
+Requirements:
+Use the existing allergenOptions array and selectedAllergens state.
+Display all seven allergens as selectable controls.
+Allow customers to select and deselect multiple allergens.
+Use React Native components already imported or add only necessary imports.
+Place the panel below the category navigation and above the menu items.
+Add a “Clear Filters” control that resets selectedAllergens to an empty array.
+Preserve the existing menu layout, category navigation, menu item cards, prices, availability logic, and Add buttons.
+Do not create a new screen.
+Do not filter out or hide menu items.
+Do not invent or assign allergen data to menu items.
+Keep the styling consistent with the existing MenuExpress interface.
+
+Only implement the allergen selection UI and its state interactions. Do not modify unrelated code.” 
+
+Asked Copilot to help add ingredients:
+
+“Update the MenuExpress Django backend to support ingredient lists for menu items.
+
+Add an ingredients JSONField to the existing MenuItem model. It should store a list of ingredient strings, allow blank/null values, and default to an empty list.
+Keep the existing allergens JSONField and its current behavior.
+Update the menu API in menu/views.py to return the ingredients field for every item.
+Update import_menu.py so it can populate both ingredients and allergens for all 19 existing menu items.
+Preserve all existing menu fields, prices, categories, images, and availability.
+Do not delete existing menu records or change existing menu item names.
+Generate the appropriate Django migration, but do not apply it yet.
+Show me all changes made and explain how to apply the migration.”
+CHANGE THIS: 
+
+I am working on the MenuExpress Kiosk capstone project. Implement a Gemini-powered AI Meal Recommendation feature in my existing Django REST Framework backend.
+IMPORTANT: Inspect the existing code before making changes. Preserve all existing functionality, especially menu browsing, menu management, ingredients, allergens, and availability. Do not rewrite unrelated files or remove existing code.
+PROJECT STRUCTURE:
+Backend: menuexpress-backend/
+Django project: config/
+Django app: menu/
+Existing menu endpoint: GET /api/menu/
+Existing MenuItem model includes name, description, category, price, image, is_available, ingredients, and allergens.
+Backend uses Django REST Framework, MongoDB, and python-dotenv.
+Existing .env file is in menuexpress-backend/ and is already gitignored.
+A prompt file exists at prompts/meal_recommendation_v1.txt.
+The prompt contains {preference} and {menu_data} placeholders.
+requests==2.34.2 is being added to requirements.txt.
+FEATURE REQUIREMENTS:
+Create menu/ai_service.py.
+Read the prompt from prompts/meal_recommendation_v1.txt.
+Call Google's Gemini REST API from Python using requests. Do not use the google-genai SDK.
+Read the API key from Django settings, which should load GEMINI_API_KEY from .env.
+Use a configurable Gemini model and the correct currently supported Gemini REST API endpoint and request/response format. Do not guess the API response structure.
+Retrieve only available menu items from the existing MenuItem database model.
+Send the customer preference and available menu data to Gemini.
+Require valid JSON with this structure:
+{
+"item_names": ["Exact existing menu item name"],
+"recommendation": "Brief explanation"
+}
+Validate the response. Every recommended item must exactly match an available database item. Reject invented menu items, malformed JSON, missing fields, and empty recommendations.
+Add a deterministic fallback recommendation when the API key is missing, the API request fails, times out, or the response is invalid.
+Never claim an item is allergy-safe. Allergen data may be incomplete or unverified.
+Limit customer preference input to 500 characters.
+Add a POST endpoint at /api/menu/ai-recommendation/ without changing the existing GET /api/menu/ endpoint.
+Return whether the response used the fallback, for example "fallback": true or false.
+Handle errors gracefully without exposing API keys or internal exception details.
+TESTS:
+Add tests in menu/tests.py.
+Mock requests.post in all AI service unit tests. Unit tests must NEVER call the real Gemini API.
+Test successful valid AI response.
+Test missing API key.
+Test request timeout/API failure.
+Test malformed JSON.
+Test hallucinated/nonexistent menu item rejection.
+Test empty or invalid customer preference.
+Test fallback output.
+EVALUATION SUITE:
+Create a golden dataset with at least 15 customer preference examples and expected evaluation criteria.
+Create a runnable evaluation script using one command.
+Evaluate at least hallucination and consistency.
+Define explicit pass thresholds.
+The evaluation should be reproducible and should not silently pass when the model API is unavailable.
+Keep real-model evaluation separate from mocked unit tests.
+GITHUB ACTIONS:
+Inspect the existing .github/workflows/ci.yml before editing.
+Add a separate Eval stage/job that runs on pull requests to main.
+Install backend requirements.
+Run the evaluation suite and fail the pipeline if the thresholds are not met.
+Use the GEMINI_API_KEY GitHub Actions secret. Never hardcode secrets.
+Do not remove or break existing Setup, Dependencies, Test, or Deploy jobs.
+DOCUMENTATION:
+Update README.md by appending a section describing the AI feature, API endpoint, prompt versioning, fallback behavior, how to run tests and evaluation, and required GitHub secret.
+Do not overwrite existing team information or README sections.
+Include a note identifying prompt injection as a risk to address in Sprint 4.
+After implementation:
+Show me every file created or modified.
+Explain how to configure GEMINI_API_KEY locally and in GitHub Secrets.
+Give me the exact commands to run unit tests, evaluation, and Django checks.
+Do not commit, push, merge, or create a pull request.
+Do not claim a requirement is complete unless you implemented and verified it.
+
+
+CHANGE THIS AS WELL:
+
+Make a minimal update to evaluations/run_eval.py to add a consistency-across-repeated-runs evaluation.
+Requirements:
+Run each of the 15 golden examples twice using the existing get_meal_recommendation() function.
+Compare the normalized recommended item names from both runs for each example.
+Calculate the percentage of examples where both runs return the same recommendations.
+Add a consistency threshold of at least 80%.
+Keep the existing hallucination threshold of 100% and preference consistency threshold of 80%.
+Print all three metrics and make the evaluator exit with code 1 if any threshold fails.
+Keep the existing missing API key and missing database checks.
+Do not modify the golden dataset, AI service, prompt, or other files.
+Do not call the real Gemini API while editing or testing this change.
+
+“Review src/app/index.tsx and fix all TypeScript and syntax errors. Correct the addItem function to use the MenuItem argument and provide all required CartItem fields. Fix the allergen logic, disable Add for unavailable items, and remove unused imports. Preserve the existing UI and functionally. Do not refactor unrelated code.”
+“Fix the two Expo Router TypeScript errors in src/app/checkout.tsx (lines 43 and 65). Check the existing src/app route files first. Use the correct typed navigation syntax for the dynamic item route and verify the actual payment route exists. Do not disable typed routes, use any, or change unrelated functionality.”
+
+“Update src/components/app-tabs.tsx to create a five-button navigation in the this exact order:
+
+Rewards - route rewards
+View Menu - route index
+AI Assistant - route ai-assistant
+Cart - route checkout
+Profile - route profile
+Requirements:
+Keep using NativeTabs from expo-router/unstable-native-tabs.
+Use green icons and labels, with a clean white/light navigation bar.
+Use suitable icons from the assets already available in the project.
+Keep the existing theme support.
+Do not modify the menu, checkout, payment, item customization, or cart context files.
+Do not implement AI Assistant functionality.
+Inspect the existing project and available assets before making changes.
+Do not invent asset paths or modify unrelated files.”
+Buttons were not presented from this prompt so I added a new promt to make sure buttons were added:
+“Fix the MenuExpress navigation so the five tabs appear as a proper button navigation bar on Expo Web while preserving native navigation on IOS and Android.
+Requirements:
+Keep the existing NativeTabs implementation for IOS and Android by moving it into src/components/app-tabs.native.tsx.
+
+
+
+This was stopped because Johan made the buttons, I no longer had to work on it
+
+
+“I need help finding suitable food images for two new menu items:
+
+Hamburger Single - $6.75
+One beef patty
+Lettuce
+Tomato
+Bun
+Signature sauce
+Hamburger Double - $8.10
+Two beef patties
+Lettuce
+Tomato
+Bun
+Signature sauce
+Requirements: 
+Hamburger single must clearly show one beef patty
+Hamburger double must clearly show two beef patties
+Keep the image backgrounds and presentation with the existing menu.
+Suggest image options first and their sources. Do not modify any files yet.
+Do not change existing menu items and backend data.”
