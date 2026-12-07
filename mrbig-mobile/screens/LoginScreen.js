@@ -26,7 +26,7 @@ export default function LoginScreen({ onSignUp, onLogin }) {
 
   try {
     const csrfResponse = await fetch(
-      'http://localhost:8000/api/auth/csrf/',
+      'http://127.0.0.1:8000/api/auth/csrf/',
       { credentials: 'include' }
     );
 
@@ -37,7 +37,7 @@ export default function LoginScreen({ onSignUp, onLogin }) {
     const { csrfToken } = await csrfResponse.json();
 
     const response = await fetch(
-      'http://localhost:8000/api/auth/signin/',
+      'http://127.0.0.1:8000/api/auth/signin/',
       {
         method: 'POST',
         credentials: 'include',
